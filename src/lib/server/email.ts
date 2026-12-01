@@ -87,3 +87,22 @@ export function sendPasswordReset(email: string, resetLink: string) {
     vars: { resetLink },
   });
 }
+
+/** Throws if sending fails, so the admin is told the code never went out. */
+export async function sendEmailChangeOtp(email: string, otp: string, minutes: number) {
+  await getTransporter().sendMail({
+    from: `"${process.env.EMAIL_FROM_NAME}" <${process.env.EMAIL_FROM}>`,
+    to: email,
+    subject: "Your verification code — Urban Cruise Admin",
+    html: interpolate(loadTemplate("email-change-otp"), { otp, minutes }),
+  });
+}
+
+export function sendEmailChangedNotice(oldEmail: string, newEmail: string) {
+  return sendEmail({
+    to: oldEmail,
+    subject: "Your admin email was changed — Urban Cruise",
+    templateName: "email-changed",
+    vars: { newEmail },
+  });
+}

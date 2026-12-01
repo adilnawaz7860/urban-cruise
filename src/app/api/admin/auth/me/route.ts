@@ -14,20 +14,15 @@ export async function GET() {
 
 const updateProfileSchema = z.object({
   name: z.string().min(1).max(80).optional(),
-  email: z.string().email().optional(),
 });
 
 export async function PATCH(request: NextRequest) {
   try {
     const admin = await requireAdmin();
     const formData = await request.formData();
-    const raw = {
-      name: formData.get("name") as string | null,
-      email: formData.get("email") as string | null,
-    };
+    // Email changes go through /api/admin/auth/change-email, which verifies a one-time code
     const data = updateProfileSchema.parse({
-      name: raw.name || undefined,
-      email: raw.email || undefined,
+      name: (formData.get("name") as string | null) || undefined,
     });
 
     const file = formData.get("avatar") as File | null;
@@ -40,7 +35,6 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (data.name) admin.name = data.name;
-    if (data.email) admin.email = data.email.toLowerCase();
     await admin.save();
 
     return ok(admin.toSafeObject(), "Profile updated");

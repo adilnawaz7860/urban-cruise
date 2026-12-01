@@ -14,6 +14,7 @@ import {
   Inbox,
   Users,
   Settings,
+  UserCog,
   LogOut,
   Car,
 } from "lucide-react";
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { href: "/admin/enquiries", label: "Enquiries", icon: Inbox },
   { href: "/admin/newsletter", label: "Subscribers", icon: Users },
   { href: "/admin/settings", label: "Settings", icon: Settings },
+  { href: "/admin/account", label: "My Account", icon: UserCog },
 ];
 
 const PUBLIC_PATHS = ["/admin/login", "/admin/forgot-password", "/admin/reset-password"];

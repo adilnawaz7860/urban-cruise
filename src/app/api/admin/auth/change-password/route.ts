@@ -22,6 +22,7 @@ export async function PATCH(request: NextRequest) {
 
     admin.password = body.newPassword;
     admin.refreshTokens = [];
+    admin.set({ emailChangeAddress: undefined, emailChangeOtp: undefined, emailChangeExpires: undefined });
     await admin.save();
 
     const res = ok(null, "Password changed. Please log in again.");

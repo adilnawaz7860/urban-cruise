@@ -14,6 +14,11 @@ export interface AdminDoc extends Document {
   passwordChangedAt?: Date;
   passwordResetToken?: string;
   passwordResetExpires?: Date;
+  emailChangeAddress?: string;
+  emailChangeOtp?: string;
+  emailChangeExpires?: Date;
+  emailChangeAttempts?: number;
+  emailChangeSentAt?: Date;
   refreshTokens: string[];
   createdAt: Date;
   updatedAt: Date;
@@ -48,6 +53,11 @@ const AdminSchema = new Schema<AdminDoc>(
     passwordChangedAt: Date,
     passwordResetToken: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
+    emailChangeAddress: { type: String, select: false },
+    emailChangeOtp: { type: String, select: false },
+    emailChangeExpires: { type: Date, select: false },
+    emailChangeAttempts: { type: Number, select: false },
+    emailChangeSentAt: { type: Date, select: false },
     refreshTokens: { type: [String], select: false, default: [] },
   },
   { timestamps: true }
@@ -77,6 +87,11 @@ AdminSchema.methods.toSafeObject = function () {
   delete obj.refreshTokens;
   delete obj.passwordResetToken;
   delete obj.passwordResetExpires;
+  delete obj.emailChangeAddress;
+  delete obj.emailChangeOtp;
+  delete obj.emailChangeExpires;
+  delete obj.emailChangeAttempts;
+  delete obj.emailChangeSentAt;
   return obj;
 };
 
