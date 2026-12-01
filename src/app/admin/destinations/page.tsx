@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { adminGet, adminPost, adminPut, adminDelete } from "@/lib/admin/api-client";
 import { DataTable, type DataTableColumn } from "@/components/admin/data-table";
+import { ImageUpload } from "@/components/admin/image-upload";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatINR } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ interface AdminDestination {
   description: string;
   isActive: boolean;
   sortOrder: number;
+  image?: { url: string };
 }
 
 const EMPTY: AdminDestination = {
@@ -127,7 +129,7 @@ export default function AdminDestinationsPage() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing._id ? "Edit Destination" : "New Destination"}</DialogTitle>
           </DialogHeader>
@@ -139,7 +141,13 @@ export default function AdminDestinationsPage() {
               <input type="number" min={0} className="admin-input" placeholder="Starting Price" value={editing.startingPrice} onChange={(e) => setEditing((v) => ({ ...v, startingPrice: Number(e.target.value) }))} />
             </div>
             <textarea className="admin-input" rows={3} placeholder="Description" value={editing.description} onChange={(e) => setEditing((v) => ({ ...v, description: e.target.value }))} />
-            <input type="file" accept="image/*" onChange={(e) => setImage(e.target.files?.[0] || null)} />
+            <ImageUpload
+              label="Destination image"
+              file={image}
+              url={editing.image?.url}
+              onSelect={setImage}
+              onRemove={image ? () => setImage(null) : undefined}
+            />
             <label className="flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" checked={editing.isActive} onChange={(e) => setEditing((v) => ({ ...v, isActive: e.target.checked }))} />
               Active

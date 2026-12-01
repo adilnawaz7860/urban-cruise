@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { Trash2, Upload } from "lucide-react";
 import { adminGet, adminPost, adminDelete, adminPatch } from "@/lib/admin/api-client";
+import { ImageUpload } from "@/components/admin/image-upload";
 
 const CATEGORIES = ["destinations", "tours", "hotels", "activities", "memories"];
+const MAX_PER_UPLOAD = 20;
 
 interface AdminGalleryItem {
   _id: string;
@@ -63,8 +65,8 @@ export default function AdminGalleryPage() {
     <div>
       <h1 className="text-2xl font-bold">Gallery</h1>
 
-      <form onSubmit={handleUpload} className="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-border/60 bg-background p-4">
-        <div>
+      <form onSubmit={handleUpload} className="mt-6 space-y-4 rounded-2xl border border-border/60 bg-background p-4">
+        <div className="max-w-xs">
           <label className="mb-1 block text-sm font-medium">Category</label>
           <select className="admin-input" value={category} onChange={(e) => setCategory(e.target.value)}>
             {CATEGORIES.map((c) => (
@@ -73,8 +75,25 @@ export default function AdminGalleryPage() {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium">Images</label>
-          <input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files || []))} />
+          <p className="mb-2 text-sm font-medium">Images (up to {MAX_PER_UPLOAD} at a time)</p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {files.map((file, i) => (
+              <ImageUpload
+                key={`${i}-${file.name}`}
+                label={`Image ${i + 1}`}
+                file={file}
+                onSelect={(next) => setFiles((list) => list.map((f, j) => (j === i ? next : f)))}
+                onRemove={() => setFiles((list) => list.filter((_, j) => j !== i))}
+              />
+            ))}
+            {files.length < MAX_PER_UPLOAD && (
+              <ImageUpload
+                label="Add images"
+                multiple
+                onSelect={(file) => setFiles((list) => [...list, file].slice(0, MAX_PER_UPLOAD))}
+              />
+            )}
+          </div>
         </div>
         <button
           type="submit"

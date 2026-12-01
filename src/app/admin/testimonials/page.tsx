@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { adminGet, adminPost, adminPatch, adminDelete } from "@/lib/admin/api-client";
 import { DataTable, type DataTableColumn } from "@/components/admin/data-table";
+import { ImageUpload } from "@/components/admin/image-upload";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface Testimonial {
@@ -16,6 +17,7 @@ interface Testimonial {
   isPublished: boolean;
   isFeatured: boolean;
   sortOrder: number;
+  avatar?: { url: string };
 }
 
 const EMPTY: Testimonial = {
@@ -128,7 +130,7 @@ export default function AdminTestimonialsPage() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing._id ? "Edit Testimonial" : "New Testimonial"}</DialogTitle>
           </DialogHeader>
@@ -138,7 +140,14 @@ export default function AdminTestimonialsPage() {
             <input className="admin-input" placeholder="Trip Name" value={editing.tripName} onChange={(e) => setEditing((v) => ({ ...v, tripName: e.target.value }))} />
             <input type="number" min={1} max={5} className="admin-input" placeholder="Rating" value={editing.rating} onChange={(e) => setEditing((v) => ({ ...v, rating: Number(e.target.value) }))} />
             <textarea className="admin-input" rows={3} placeholder="Testimonial text" value={editing.text} onChange={(e) => setEditing((v) => ({ ...v, text: e.target.value }))} />
-            <input type="file" accept="image/*" onChange={(e) => setAvatar(e.target.files?.[0] || null)} />
+            <p className="text-sm font-medium">Photo</p>
+            <ImageUpload
+              label="Customer photo"
+              file={avatar}
+              url={editing.avatar?.url}
+              onSelect={setAvatar}
+              onRemove={avatar ? () => setAvatar(null) : undefined}
+            />
             <div className="flex items-center gap-6">
               <label className="flex items-center gap-2 text-sm font-medium">
                 <input type="checkbox" checked={editing.isPublished} onChange={(e) => setEditing((v) => ({ ...v, isPublished: e.target.checked }))} />

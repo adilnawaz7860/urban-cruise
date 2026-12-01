@@ -14,12 +14,15 @@ export function ImageUpload({
   label,
   file,
   url,
+  multiple,
   onSelect,
   onRemove,
 }: {
   label: string;
   file?: File | null;
   url?: string;
+  /** Lets several files be picked at once; onSelect then runs once per file */
+  multiple?: boolean;
   onSelect: (file: File) => void;
   onRemove?: () => void;
 }) {
@@ -39,16 +42,20 @@ export function ImageUpload({
     [file, url]
   );
 
-  function pick(picked?: File) {
-    if (!picked) return;
-    if (!ACCEPT.split(",").includes(picked.type)) {
-      setError("Only JPEG, PNG, WebP and GIF images are allowed");
-    } else if (picked.size > MAX_SIZE) {
-      setError("Image must be smaller than 5MB");
-    } else {
-      setError("");
-      onSelect(picked);
+  function pick(list?: FileList | null) {
+    const picked = Array.from(list || []).slice(0, multiple ? undefined : 1);
+    if (picked.length === 0) return;
+    let problem = "";
+    for (const item of picked) {
+      if (!ACCEPT.split(",").includes(item.type)) {
+        problem = "Only JPEG, PNG, WebP and GIF images are allowed";
+      } else if (item.size > MAX_SIZE) {
+        problem = "Image must be smaller than 5MB";
+      } else {
+        onSelect(item);
+      }
     }
+    setError(problem);
   }
 
   const filled = Boolean(file || url);
@@ -57,10 +64,11 @@ export function ImageUpload({
     <input
       type="file"
       accept={ACCEPT}
+      multiple={multiple}
       className="sr-only"
       aria-label={label}
       onChange={(e) => {
-        pick(e.target.files?.[0]);
+        pick(e.target.files);
         e.target.value = "";
       }}
     />
@@ -72,7 +80,7 @@ export function ImageUpload({
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
-          pick(e.dataTransfer.files?.[0]);
+          pick(e.dataTransfer.files);
         }}
       >
         {filled ? (
@@ -100,7 +108,7 @@ export function ImageUpload({
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
               <ImagePlus className="h-5 w-5" />
             </span>
-            <span className="text-sm font-semibold">Upload image</span>
+            <span className="text-sm font-semibold">{multiple ? "Upload images" : "Upload image"}</span>
             <span className="text-xs text-muted-foreground">
               Click or drag and drop · JPEG, PNG, WebP, GIF · max 5MB
             </span>
