@@ -17,6 +17,7 @@ import { Testimonial as TestimonialModel } from "@/lib/server/models/Testimonial
 import { Faq } from "@/lib/server/models/Faq";
 import { Settings } from "@/lib/server/models/Settings";
 import { parsePagination, buildSearch } from "@/lib/server/api-helpers";
+import { siteConfig } from "@/lib/config";
 
 // This module runs Mongoose queries directly and must only ever be imported
 // from Server Components / route handlers, never from a "use client" file
@@ -88,7 +89,7 @@ function adaptBlog(b: any): BlogPost {
     category: String(b.category || "Travel Guide"),
     categoryHi: String(b.categoryHi || b.category || ""),
     date: String(b.publishedAt || b.createdAt || new Date().toISOString()),
-    author: String(b.author?.name || "Urban Cruise"),
+    author: siteConfig.name,
     readTime: Number(b.readTime) || 5,
   };
 }
