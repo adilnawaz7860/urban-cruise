@@ -58,6 +58,8 @@ const createPackageSchema = z.object({
   discountPrice: z.coerce.number().min(0).optional(),
   inclusions: z.array(z.string().trim()).default([]),
   exclusions: z.array(z.string().trim()).default([]),
+  fullPackageIncludes: z.array(z.string().trim()).default([]),
+  cabIncludes: z.array(z.string().trim()).default([]),
   itinerary: z.array(itineraryDaySchema).default([]),
   faqs: z.array(faqSchema).default([]),
   categories: z.array(z.enum(PACKAGE_CATEGORIES)).default(["domestic"]),

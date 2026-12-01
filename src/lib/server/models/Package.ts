@@ -41,6 +41,8 @@ export interface PackageDoc extends Document {
   galleryImages: { url: string; publicId: string }[];
   inclusions: string[];
   exclusions: string[];
+  fullPackageIncludes: string[];
+  cabIncludes: string[];
   itinerary: ItineraryDay[];
   faqs: PackageFaq[];
   categories: PackageCategory[];
@@ -101,6 +103,8 @@ const PackageSchema = new Schema<PackageDoc>(
     ],
     inclusions: [{ type: String, trim: true }],
     exclusions: [{ type: String, trim: true }],
+    fullPackageIncludes: [{ type: String, trim: true }],
+    cabIncludes: [{ type: String, trim: true }],
     itinerary: [ItineraryDaySchema],
     faqs: [FaqSchema],
     categories: {

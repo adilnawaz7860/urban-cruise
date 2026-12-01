@@ -1,5 +1,6 @@
 import type {
   TourPackage,
+  TourPackageDetail,
   BlogPost,
   GalleryImage,
   Destination,
@@ -44,6 +45,33 @@ export function adaptPackage(p: any): TourPackage {
     categories: Array.isArray(p.categories) ? p.categories : [],
     featured: Boolean(p.featured),
     bestSeller: Boolean(p.bestSeller),
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function adaptPackageDetail(p: any): TourPackageDetail {
+  return {
+    ...adaptPackage(p),
+    shortDescription: String(p.shortDescription || ""),
+    fullDescription: String(p.fullDescription || ""),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    galleryImages: (p.galleryImages || []).map((g: any) => String(g.url || "")).filter(Boolean),
+    inclusions: (p.inclusions || []).map(String).filter(Boolean),
+    exclusions: (p.exclusions || []).map(String).filter(Boolean),
+    fullPackageIncludes: (p.fullPackageIncludes || []).map(String).filter(Boolean),
+    cabIncludes: (p.cabIncludes || []).map(String).filter(Boolean),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    itinerary: (p.itinerary || []).map((d: any) => ({
+      day: Number(d.day),
+      title: String(d.title || ""),
+      description: String(d.description || ""),
+      activities: (d.activities || []).map(String).filter(Boolean),
+    })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    faqs: (p.faqs || []).map((f: any) => ({
+      question: String(f.question || ""),
+      answer: String(f.answer || ""),
+    })),
   };
 }
 
@@ -169,10 +197,10 @@ export async function fetchPackages(params?: Record<string, string>): Promise<To
   return items.map(adaptPackage);
 }
 
-export async function fetchPackageBySlug(slug: string): Promise<TourPackage | null> {
+export async function fetchPackageBySlug(slug: string): Promise<TourPackageDetail | null> {
   await connectDB();
   const pkg = await Package.findOne({ slug, status: "published" }).lean();
-  return pkg ? adaptPackage(pkg) : null;
+  return pkg ? adaptPackageDetail(pkg) : null;
 }
 
 // ─── Blogs ────────────────────────────────────────────────────────────────────
@@ -210,7 +238,7 @@ export async function fetchBlogBySlug(
     .lean();
 
   return {
-    blog: adaptBlog(blog),
+    blog: { ...adaptBlog(blog), content: String(blog.content || "") },
     related: related.map(adaptBlog),
   };
 }

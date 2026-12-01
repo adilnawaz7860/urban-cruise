@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, Clock, User } from "lucide-react";
 import { fetchBlogs } from "@/lib/api";
+import { imgSrc } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Travel Stories & Guides",
@@ -62,7 +63,7 @@ export default async function BlogPage() {
         >
           <div className="relative h-64 lg:h-auto">
             <Image
-              src={featured.image}
+              src={imgSrc(featured.image)}
               alt={featured.title}
               fill
               className="object-cover transition-transform duration-500 group-hover:scale-105"
@@ -102,7 +103,7 @@ export default async function BlogPage() {
             >
               <div className="relative h-48 overflow-hidden">
                 <Image
-                  src={post.image}
+                  src={imgSrc(post.image)}
                   alt={post.title}
                   fill
                   className="object-cover transition-transform duration-500 group-hover:scale-110"

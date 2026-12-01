@@ -71,38 +71,7 @@ export default async function BlogPostPage({ params }: Props) {
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <div className="prose prose-lg dark:prose-invert max-w-none">
           <p className="lead">{post.excerpt}</p>
-          <p>
-            Urban Cruise has helped thousands of travelers experience the best of India — from the
-            sacred ghats of Varanasi to the snow-capped peaks of Manali. Our team of expert travel
-            consultants has curated this guide based on real experiences and on-ground knowledge to
-            help you plan a trip that&apos;s memorable, comfortable and budget-friendly.
-          </p>
-          <h2>Planning Your Trip</h2>
-          <p>
-            The key to a great trip is early planning. Whether you&apos;re travelling solo, with family or
-            as a group, Urban Cruise offers customized packages that cover accommodation, transfers,
-            sightseeing and dedicated support throughout your journey.
-          </p>
-          <h2>Best Time to Visit</h2>
-          <p>
-            Timing is everything when it comes to travel in India. Each destination has its own
-            ideal season — typically post-monsoon (October to March) is ideal for most North Indian
-            destinations, while South India shines between November and February.
-          </p>
-          <h2>What to Pack</h2>
-          <p>
-            Pack light and smart. Comfortable walking shoes, weather-appropriate clothing and a
-            power bank are travel essentials. For pilgrimage destinations, carry modest clothing
-            out of respect for local customs.
-          </p>
-          <h2>Book With Urban Cruise</h2>
-          <p>
-            Ready to make this trip happen? Browse our packages or reach us on WhatsApp at{" "}
-            <a href={`https://wa.me/919260994765`} target="_blank" rel="noopener noreferrer">
-              +91 92609 94765
-            </a>{" "}
-            for a custom quote. Our team responds within hours.
-          </p>
+          <div className="whitespace-pre-line leading-relaxed">{post.content}</div>
         </div>
 
         {/* Related */}

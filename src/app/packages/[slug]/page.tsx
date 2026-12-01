@@ -25,25 +25,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!pkg) return {};
   return {
     title: pkg.title,
-    description: `${pkg.durationNights}N/${pkg.durationDays}D tour to ${pkg.destination} starting from ${formatINR(pkg.price)} per person. Book with Urban Cruise.`,
+    description: pkg.shortDescription || `${pkg.durationNights}N/${pkg.durationDays}D tour to ${pkg.destination} starting from ${formatINR(pkg.price)} per person. Book with Urban Cruise.`,
   };
 }
-
-const DEFAULT_INCLUSIONS = [
-  "Accommodation on twin/double sharing basis",
-  "Daily breakfast at hotel",
-  "All transfers & sightseeing by private cab",
-  "Experienced local guide",
-  "Toll charges, parking & driver allowance",
-  "Urban Cruise travel coordinator — 24/7",
-];
-
-const DEFAULT_EXCLUSIONS = [
-  "Airfare / train tickets",
-  "Lunch & dinner",
-  "Monument entry fees",
-  "Personal expenses & tips",
-];
 
 export default async function PackageDetailPage({ params }: Props) {
   const { slug } = await params;
@@ -55,30 +39,8 @@ export default async function PackageDetailPage({ params }: Props) {
     .filter((p) => p.slug !== slug && p.categories.some((c) => pkg.categories.includes(c)))
     .slice(0, 3);
 
-  // Use backend itinerary if available, otherwise generate placeholder days
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const rawPkg = pkg as any;
-  const itinerary: { day: number; title: string; description: string }[] =
-    rawPkg._itinerary?.length
-      ? rawPkg._itinerary
-      : Array.from({ length: pkg.durationDays }, (_, i) => ({
-          day: i + 1,
-          title:
-            i === 0
-              ? `Arrival in ${pkg.destination}`
-              : i === pkg.durationDays - 1
-                ? "Departure Day"
-                : `Sightseeing in ${pkg.destination}`,
-          description:
-            i === 0
-              ? `Arrive at ${pkg.destination}, check-in to hotel. Evening leisure time and welcome briefing by your Urban Cruise coordinator.`
-              : i === pkg.durationDays - 1
-                ? "Breakfast at hotel. Check-out and departure transfer. Tour ends with unforgettable memories."
-                : `Full-day guided sightseeing covering all major attractions. Meals and transfers as per package.`,
-        }));
-
-  const inclusions: string[] = rawPkg.inclusions?.length ? rawPkg.inclusions : DEFAULT_INCLUSIONS;
-  const exclusions: string[] = rawPkg.exclusions?.length ? rawPkg.exclusions : DEFAULT_EXCLUSIONS;
+  const { itinerary, inclusions, exclusions, faqs, galleryImages } = pkg;
+  const description = pkg.fullDescription.trim() || pkg.shortDescription.trim();
 
   return (
     <div className="min-h-screen">
@@ -130,66 +92,125 @@ export default async function PackageDetailPage({ params }: Props) {
           {/* Left: Details */}
           <div className="lg:col-span-2 space-y-10">
             {/* Overview */}
-            <div>
-              <h2 className="text-xl font-bold">Package Overview</h2>
-              <p className="mt-3 text-muted-foreground leading-relaxed">
-                Experience the best of {pkg.destination} with Urban Cruise&apos;s expertly curated{" "}
-                {pkg.durationNights}-night package. Ideal for {pkg.categories.join(", ")} travelers,
-                this tour covers all major highlights with comfortable accommodation, private
-                transfers and a dedicated guide — ensuring a smooth and memorable journey.
-              </p>
-            </div>
+            {description && (
+              <div>
+                <h2 className="text-xl font-bold">Package Overview</h2>
+                <p className="mt-3 whitespace-pre-line text-muted-foreground leading-relaxed">
+                  {description}
+                </p>
+              </div>
+            )}
+
+            {/* Photos */}
+            {galleryImages.length > 0 && (
+              <div>
+                <h2 className="text-xl font-bold">Photos</h2>
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {galleryImages.map((url, i) => (
+                    <a
+                      key={url}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative block h-36 overflow-hidden rounded-xl"
+                    >
+                      <Image
+                        src={url}
+                        alt={`${pkg.title} photo ${i + 1}`}
+                        fill
+                        sizes="(min-width: 640px) 260px, 50vw"
+                        className="object-cover"
+                      />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Itinerary */}
-            <div>
-              <h2 className="text-xl font-bold">Day-by-Day Itinerary</h2>
-              <div className="mt-4 space-y-0">
-                {itinerary.map((day, i) => (
-                  <div key={day.day} className="flex gap-4">
-                    <div className="flex flex-col items-center">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                        {day.day}
+            {itinerary.length > 0 && (
+              <div>
+                <h2 className="text-xl font-bold">Day-by-Day Itinerary</h2>
+                <div className="mt-4 space-y-0">
+                  {itinerary.map((day, i) => (
+                    <div key={i} className="flex gap-4">
+                      <div className="flex flex-col items-center">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                          {day.day}
+                        </div>
+                        {i < itinerary.length - 1 && (
+                          <div className="mt-1 h-full min-h-8 w-px bg-border" />
+                        )}
                       </div>
-                      {i < itinerary.length - 1 && (
-                        <div className="mt-1 h-full min-h-8 w-px bg-border" />
-                      )}
+                      <div className="pb-6">
+                        <p className="font-semibold">Day {day.day} — {day.title}</p>
+                        <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground leading-relaxed">
+                          {day.description}
+                        </p>
+                        {!!day.activities?.length && (
+                          <ul className="mt-2 flex flex-wrap gap-2">
+                            {day.activities.map((activity, j) => (
+                              <li key={j} className="rounded-full bg-muted px-2.5 py-0.5 text-xs">
+                                {activity}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
                     </div>
-                    <div className="pb-6">
-                      <p className="font-semibold">Day {day.day} — {day.title}</p>
-                      <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
-                        {day.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Inclusions / Exclusions */}
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              <div>
-                <h2 className="text-xl font-bold">What&apos;s Included</h2>
-                <ul className="mt-4 space-y-2">
-                  {inclusions.map((item) => (
-                    <li key={item} className="flex items-start gap-2 text-sm">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
+            {(inclusions.length > 0 || exclusions.length > 0) && (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                {inclusions.length > 0 && (
+                  <div>
+                    <h2 className="text-xl font-bold">What&apos;s Included</h2>
+                    <ul className="mt-4 space-y-2">
+                      {inclusions.map((item, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {exclusions.length > 0 && (
+                  <div>
+                    <h2 className="text-xl font-bold">Not Included</h2>
+                    <ul className="mt-4 space-y-2">
+                      {exclusions.map((item, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm">
+                          <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
+            )}
+
+            {/* FAQs */}
+            {faqs.length > 0 && (
               <div>
-                <h2 className="text-xl font-bold">Not Included</h2>
-                <ul className="mt-4 space-y-2">
-                  {exclusions.map((item) => (
-                    <li key={item} className="flex items-start gap-2 text-sm">
-                      <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                      {item}
-                    </li>
+                <h2 className="text-xl font-bold">Frequently Asked Questions</h2>
+                <div className="mt-4 divide-y divide-border/60 rounded-2xl border border-border/60">
+                  {faqs.map((faq, i) => (
+                    <details key={i} className="px-4 py-3">
+                      <summary className="cursor-pointer font-medium">{faq.question}</summary>
+                      <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground leading-relaxed">
+                        {faq.answer}
+                      </p>
+                    </details>
                   ))}
-                </ul>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Right: Booking card with service selector */}
@@ -202,6 +223,8 @@ export default async function PackageDetailPage({ params }: Props) {
               price={pkg.price}
               originalPrice={pkg.originalPrice}
               discountPercent={pkg.discountPercent}
+              fullPackageIncludes={pkg.fullPackageIncludes}
+              cabIncludes={pkg.cabIncludes}
             />
             <EnquiryForm packageId={pkg.id} packageTitle={pkg.title} destination={pkg.destination} />
           </div>

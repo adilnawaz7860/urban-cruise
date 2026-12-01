@@ -28,6 +28,18 @@ export interface TourPackage {
   bestSeller?: boolean;
 }
 
+export interface TourPackageDetail extends TourPackage {
+  shortDescription: string;
+  fullDescription: string;
+  galleryImages: string[];
+  inclusions: string[];
+  exclusions: string[];
+  fullPackageIncludes: string[];
+  cabIncludes: string[];
+  itinerary: { day: number; title: string; description: string; activities: string[] }[];
+  faqs: { question: string; answer: string }[];
+}
+
 export interface Destination {
   id: string;
   slug: string;
@@ -68,6 +80,7 @@ export interface BlogPost {
   date: string;
   author: string;
   readTime: number;
+  content?: string;
 }
 
 export interface GalleryImage {

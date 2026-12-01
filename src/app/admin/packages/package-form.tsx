@@ -33,6 +33,8 @@ export interface PackageFormValues {
   discountPrice: number;
   inclusions: string[];
   exclusions: string[];
+  fullPackageIncludes: string[];
+  cabIncludes: string[];
   itinerary: ItineraryDay[];
   faqs: FaqRow[];
   categories: string[];
@@ -56,6 +58,8 @@ const EMPTY: PackageFormValues = {
   discountPrice: 0,
   inclusions: [],
   exclusions: [],
+  fullPackageIncludes: [],
+  cabIncludes: [],
   itinerary: [],
   faqs: [],
   categories: ["domestic"],
@@ -66,9 +70,22 @@ const EMPTY: PackageFormValues = {
 
 export function PackageForm({ initial }: { initial?: PackageFormValues }) {
   const router = useRouter();
-  const [values, setValues] = useState<PackageFormValues>(initial || EMPTY);
+  const [values, setValues] = useState<PackageFormValues>(() => {
+    if (!initial) return EMPTY;
+    // Activities are edited as one comma separated string, so keep the spacing inside the parts
+    return {
+      ...initial,
+      itinerary: (initial.itinerary || []).map((d) => ({
+        ...d,
+        activities: (d.activities || []).map((a, i) => (i ? ` ${a}` : a)),
+      })),
+      faqs: initial.faqs || [],
+    };
+  });
   const [inclusionsText, setInclusionsText] = useState((initial?.inclusions || []).join("\n"));
   const [exclusionsText, setExclusionsText] = useState((initial?.exclusions || []).join("\n"));
+  const [fullIncludesText, setFullIncludesText] = useState((initial?.fullPackageIncludes || []).join("\n"));
+  const [cabIncludesText, setCabIncludesText] = useState((initial?.cabIncludes || []).join("\n"));
   const [cover, setCover] = useState<File | null>(null);
   const [gallery, setGallery] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
@@ -96,14 +113,17 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
       const itinerary = [...v.itinerary];
       const resolved =
         field === "activities" && typeof value === "string"
-          ? value.split(",").map((s) => s.trim()).filter(Boolean)
+          ? value.split(",")
           : value;
       itinerary[index] = { ...itinerary[index], [field]: resolved } as ItineraryDay;
       return { ...v, itinerary };
     });
   }
   function removeItinerary(index: number) {
-    setValues((v) => ({ ...v, itinerary: v.itinerary.filter((_, i) => i !== index) }));
+    setValues((v) => ({
+      ...v,
+      itinerary: v.itinerary.filter((_, i) => i !== index).map((d, i) => ({ ...d, day: i + 1 })),
+    }));
   }
 
   function addFaq() {
@@ -127,8 +147,14 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
 
     const payload = {
       ...values,
+      itinerary: values.itinerary.map((d) => ({
+        ...d,
+        activities: d.activities.map((s) => s.trim()).filter(Boolean),
+      })),
       inclusions: inclusionsText.split("\n").map((s) => s.trim()).filter(Boolean),
       exclusions: exclusionsText.split("\n").map((s) => s.trim()).filter(Boolean),
+      fullPackageIncludes: fullIncludesText.split("\n").map((s) => s.trim()).filter(Boolean),
+      cabIncludes: cabIncludesText.split("\n").map((s) => s.trim()).filter(Boolean),
     };
 
     const formData = new FormData();
@@ -266,6 +292,21 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
       </div>
 
       <div className="rounded-2xl border border-border/60 bg-background p-6">
+        <h2 className="font-semibold">Booking Box Lists (one per line, optional)</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Shown in the price box on the package page. Leave empty to show no list.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="Full Package">
+            <textarea className="admin-input" rows={5} value={fullIncludesText} onChange={(e) => setFullIncludesText(e.target.value)} />
+          </Field>
+          <Field label="Cab Only">
+            <textarea className="admin-input" rows={5} value={cabIncludesText} onChange={(e) => setCabIncludesText(e.target.value)} />
+          </Field>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-border/60 bg-background p-6">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Itinerary</h2>
           <button type="button" onClick={addItineraryDay} className="flex items-center gap-1 text-sm font-medium text-primary">
@@ -282,10 +323,10 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
                 </button>
               </div>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                <input className="admin-input" placeholder="Title" value={day.title} onChange={(e) => updateItinerary(i, "title", e.target.value)} />
-                <input className="admin-input" placeholder="Activities (comma separated)" value={day.activities.join(", ")} onChange={(e) => updateItinerary(i, "activities", e.target.value)} />
+                <input className="admin-input" placeholder="Title" required value={day.title} onChange={(e) => updateItinerary(i, "title", e.target.value)} />
+                <input className="admin-input" placeholder="Activities (comma separated)" value={day.activities.join(",")} onChange={(e) => updateItinerary(i, "activities", e.target.value)} />
               </div>
-              <textarea className="admin-input mt-2" rows={2} placeholder="Description" value={day.description} onChange={(e) => updateItinerary(i, "description", e.target.value)} />
+              <textarea className="admin-input mt-2" rows={2} placeholder="Description" required value={day.description} onChange={(e) => updateItinerary(i, "description", e.target.value)} />
             </div>
           ))}
         </div>
@@ -307,12 +348,14 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </button>
               </div>
-              <input className="admin-input mt-2" placeholder="Question" value={faq.question} onChange={(e) => updateFaq(i, "question", e.target.value)} />
-              <textarea className="admin-input mt-2" rows={2} placeholder="Answer" value={faq.answer} onChange={(e) => updateFaq(i, "answer", e.target.value)} />
+              <input className="admin-input mt-2" placeholder="Question" required value={faq.question} onChange={(e) => updateFaq(i, "question", e.target.value)} />
+              <textarea className="admin-input mt-2" rows={2} placeholder="Answer" required value={faq.answer} onChange={(e) => updateFaq(i, "answer", e.target.value)} />
             </div>
           ))}
         </div>
       </div>
+
+      {error && <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
 
       <button
         type="submit"

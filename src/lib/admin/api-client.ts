@@ -39,7 +39,12 @@ export async function adminFetch<T = unknown>(
 
   const json = (await res.json()) as ApiEnvelope<T>;
   if (!res.ok) {
-    throw new Error(json.message || "Request failed");
+    // Name the failing fields so validation errors are actionable
+    const details = ((json.errors || []) as { path?: (string | number)[]; message?: string }[])
+      .map((e) => `${e.path?.join(".")}: ${e.message}`)
+      .join("; ");
+    const message = json.message || "Request failed";
+    throw new Error(details ? `${message} - ${details}` : message);
   }
   return json;
 }

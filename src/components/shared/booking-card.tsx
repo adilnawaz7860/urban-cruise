@@ -14,21 +14,18 @@ const OPTIONS: {
   icon: React.ElementType;
   label: string;
   sublabel: string;
-  includes: string[];
 }[] = [
   {
     value: "full",
     icon: Package,
     label: "Full Package",
-    sublabel: "Everything included",
-    includes: ["Hotel stay", "Cab & transfers", "Daily breakfast", "Tour guide", "24/7 support"],
+    sublabel: "Complete tour",
   },
   {
     value: "cab",
     icon: Car,
     label: "Cab Only",
     sublabel: "Transport & transfers",
-    includes: ["Pickup & drop", "All sightseeing transfers", "Experienced driver", "Toll & parking"],
   },
 ];
 
@@ -40,6 +37,8 @@ interface Props {
   price: number;
   originalPrice: number;
   discountPercent: number;
+  fullPackageIncludes: string[];
+  cabIncludes: string[];
 }
 
 export function BookingCard({
@@ -50,6 +49,8 @@ export function BookingCard({
   price,
   originalPrice,
   discountPercent,
+  fullPackageIncludes,
+  cabIncludes,
 }: Props) {
   const [type, setType] = useState<BookingType>("full");
   const [cabDays, setCabDays] = useState(durationDays);
@@ -62,10 +63,10 @@ export function BookingCard({
     if (type === "cab") {
       return `Hello, I need *Cab Only* for my ${destination} trip.\n\n📍 Trip: *${title}*\n📅 Cab required for: *${cabDays} day${cabDays > 1 ? "s" : ""}*\n💰 Estimated fare: ₹${cabPrice.toLocaleString("en-IN")}\n\nI do NOT need hotel or meals — just cab service.\n\nPlease confirm availability and share the exact fare.`;
     }
-    return `Hello, I want to book the *${title}* — Full Package (${durationNights}N/${durationDays}D) to ${destination}.\n\nIncludes: Hotel, Cab, Meals & Tour Guide.\nStarting price: ₹${price.toLocaleString("en-IN")}/person.\n\nPlease confirm availability.`;
+    return `Hello, I want to book the *${title}* — Full Package (${durationNights}N/${durationDays}D) to ${destination}.\n${fullPackageIncludes.length ? `\nIncludes: ${fullPackageIncludes.join(", ")}.` : ""}\nStarting price: ₹${price.toLocaleString("en-IN")}/person.\n\nPlease confirm availability.`;
   }
 
-  const selected = OPTIONS.find((o) => o.value === type)!;
+  const includes = type === "full" ? fullPackageIncludes : cabIncludes;
 
   return (
     <div className="glass-card sticky top-24 rounded-2xl p-6">
@@ -195,14 +196,16 @@ export function BookingCard({
       )}
 
       {/* Inclusions list */}
-      <ul className="mt-4 space-y-1.5">
-        {selected.includes.map((item) => (
-          <li key={item} className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-            {item}
-          </li>
-        ))}
-      </ul>
+      {includes.length > 0 && (
+        <ul className="mt-4 space-y-1.5">
+          {includes.map((item, i) => (
+            <li key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              {item}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="my-4 border-t border-border/60" />
 

@@ -20,7 +20,7 @@ export const navLinks = [
   { href: "/packages", key: "packages" },
   { href: "/destinations", key: "destinations" },
   { href: "/gallery", key: "gallery" },
-  // { href: "/blog", key: "blog" },
+  { href: "/blog", key: "blog" },
   // { href: "/about", key: "about" },
   // { href: "/contact", key: "contact" },
 ] as const;

@@ -7,7 +7,7 @@ import { ArrowRight, Calendar, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTranslation } from "@/hooks/use-translation";
-import { pick } from "@/lib/utils";
+import { imgSrc, pick } from "@/lib/utils";
 import type { BlogPost } from "@/types";
 
 export function BlogSection({ posts }: { posts: BlogPost[] }) {
@@ -47,7 +47,7 @@ export function BlogSection({ posts }: { posts: BlogPost[] }) {
           >
             <Link href={`/blog/${post.slug}`} className="relative block h-44 w-full overflow-hidden">
               <Image
-                src={post.image}
+                src={imgSrc(post.image)}
                 alt={pick(locale, post.title, post.titleHi)}
                 fill
                 className="object-cover transition-transform duration-700 group-hover:scale-110"
