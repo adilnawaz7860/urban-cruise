@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { Car, Package, Plus, Trash2 } from "lucide-react";
 import { adminPost, adminPut } from "@/lib/admin/api-client";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { ListInput } from "@/components/admin/list-input";
@@ -335,20 +335,27 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
       </div>
 
       <div className="rounded-2xl border border-border/60 bg-background p-6">
-        <h2 className="font-semibold">Booking Box Lists (optional)</h2>
+        <h2 className="font-semibold">Price Box: What the Customer Gets (optional)</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Shown in the price box on the package page. Leave empty to show no list.
+          On the package page, customers choose <strong>Full Package</strong> or <strong>Cab Only</strong> in the price box.
+          Add short points for each choice. They appear under that choice.
         </p>
-        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+        <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-2">
           <ListInput
-            label="Full Package"
+            title="Full Package"
+            description="Shown when the customer selects Full Package"
+            icon={Package}
             placeholder="e.g. Hotel stay"
+            suggestions={["Hotel stay", "Cab & transfers", "Daily breakfast", "Tour guide", "24/7 support"]}
             items={values.fullPackageIncludes}
             onChange={(items) => update("fullPackageIncludes", items)}
           />
           <ListInput
-            label="Cab Only"
+            title="Cab Only"
+            description="Shown when the customer selects Cab Only"
+            icon={Car}
             placeholder="e.g. Pickup & drop"
+            suggestions={["Pickup & drop", "All sightseeing transfers", "Experienced driver", "Toll & parking"]}
             items={values.cabIncludes}
             onChange={(items) => update("cabIncludes", items)}
           />
