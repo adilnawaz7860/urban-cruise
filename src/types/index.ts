@@ -34,6 +34,8 @@ export interface TourPackageDetail extends TourPackage {
   galleryImages: string[];
   inclusions: string[];
   exclusions: string[];
+  cabPrice: number;
+  cabDiscountPrice: number;
   fullPackageIncludes: string[];
   cabIncludes: string[];
   itinerary: { day: number; title: string; description: string; activities: string[] }[];

@@ -34,6 +34,8 @@ export interface PackageFormValues {
   durationNights: number;
   price: number;
   discountPrice: number;
+  cabPrice: number;
+  cabDiscountPrice: number;
   inclusions: string[];
   exclusions: string[];
   fullPackageIncludes: string[];
@@ -60,6 +62,8 @@ const EMPTY: PackageFormValues = {
   durationNights: 2,
   price: 0,
   discountPrice: 0,
+  cabPrice: 0,
+  cabDiscountPrice: 0,
   inclusions: [],
   exclusions: [],
   fullPackageIncludes: [],
@@ -84,6 +88,8 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
         activities: (d.activities || []).map((a, i) => (i ? ` ${a}` : a)),
       })),
       faqs: initial.faqs || [],
+      cabPrice: initial.cabPrice || 0,
+      cabDiscountPrice: initial.cabDiscountPrice || 0,
       fullPackageIncludes: initial.fullPackageIncludes || [],
       cabIncludes: initial.cabIncludes || [],
     };
@@ -242,6 +248,17 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
             <input type="number" min={0} className="admin-input" value={values.discountPrice} onChange={(e) => update("discountPrice", Number(e.target.value))} />
           </Field>
         </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-4">
+          <Field label="Cab Only Price (₹)">
+            <input type="number" min={0} className="admin-input" value={values.cabPrice} onChange={(e) => update("cabPrice", Number(e.target.value))} />
+          </Field>
+          <Field label="Cab Discount Price (₹, optional)">
+            <input type="number" min={0} className="admin-input" value={values.cabDiscountPrice} onChange={(e) => update("cabDiscountPrice", Number(e.target.value))} />
+          </Field>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Cab price is the total for the whole trip. Leave it 0 to hide the Cab Only option on the package page.
+        </p>
         <div className="mt-4 flex items-center gap-6">
           <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={values.featured} onChange={(e) => update("featured", e.target.checked)} />

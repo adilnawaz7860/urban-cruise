@@ -223,6 +223,8 @@ export default async function PackageDetailPage({ params }: Props) {
               price={pkg.price}
               originalPrice={pkg.originalPrice}
               discountPercent={pkg.discountPercent}
+              cabPrice={pkg.cabPrice}
+              cabDiscountPrice={pkg.cabDiscountPrice}
               fullPackageIncludes={pkg.fullPackageIncludes}
               cabIncludes={pkg.cabIncludes}
             />

@@ -45,6 +45,8 @@ const updatePackageSchema = z.object({
   durationNights: z.coerce.number().int().min(0).optional(),
   price: z.coerce.number().min(0).optional(),
   discountPrice: z.coerce.number().min(0).optional(),
+  cabPrice: z.coerce.number().min(0).optional(),
+  cabDiscountPrice: z.coerce.number().min(0).optional(),
   inclusions: z.array(z.string().trim()).optional(),
   exclusions: z.array(z.string().trim()).optional(),
   fullPackageIncludes: z.array(z.string().trim()).optional(),

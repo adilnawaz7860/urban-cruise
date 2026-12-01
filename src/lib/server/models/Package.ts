@@ -37,6 +37,8 @@ export interface PackageDoc extends Document {
   price: number;
   discountPrice: number;
   discountPercent: number;
+  cabPrice: number;
+  cabDiscountPrice: number;
   coverImage: { url: string; publicId: string };
   galleryImages: { url: string; publicId: string }[];
   inclusions: string[];
@@ -91,6 +93,8 @@ const PackageSchema = new Schema<PackageDoc>(
     price: { type: Number, required: true, min: 0 },
     discountPrice: { type: Number, min: 0, default: 0 },
     discountPercent: { type: Number, min: 0, max: 100, default: 0 },
+    cabPrice: { type: Number, min: 0, default: 0 },
+    cabDiscountPrice: { type: Number, min: 0, default: 0 },
     coverImage: {
       url: { type: String, default: "" },
       publicId: { type: String, default: "" },

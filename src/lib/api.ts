@@ -59,6 +59,8 @@ function adaptPackageDetail(p: any): TourPackageDetail {
     galleryImages: (p.galleryImages || []).map((g: any) => String(g.url || "")).filter(Boolean),
     inclusions: (p.inclusions || []).map(String).filter(Boolean),
     exclusions: (p.exclusions || []).map(String).filter(Boolean),
+    cabPrice: Number(p.cabPrice) || 0,
+    cabDiscountPrice: Number(p.cabDiscountPrice) || 0,
     fullPackageIncludes: (p.fullPackageIncludes || []).map(String).filter(Boolean),
     cabIncludes: (p.cabIncludes || []).map(String).filter(Boolean),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

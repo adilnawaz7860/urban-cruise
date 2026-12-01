@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle, Phone, Car, Package, Minus, Plus } from "lucide-react";
+// Add Minus, Plus back here if the cab day selector is restored
+import { MessageCircle, Phone, Car, Package } from "lucide-react";
 import { formatINR } from "@/lib/utils";
 import { buildWhatsappLink, siteConfig } from "@/lib/config";
 
 type BookingType = "full" | "cab";
-
-const CAB_RATE_PER_DAY = 1200;
 
 const OPTIONS: {
   value: BookingType;
@@ -37,6 +36,8 @@ interface Props {
   price: number;
   originalPrice: number;
   discountPercent: number;
+  cabPrice: number;
+  cabDiscountPrice: number;
   fullPackageIncludes: string[];
   cabIncludes: string[];
 }
@@ -49,19 +50,25 @@ export function BookingCard({
   price,
   originalPrice,
   discountPercent,
+  cabPrice,
+  cabDiscountPrice,
   fullPackageIncludes,
   cabIncludes,
 }: Props) {
   const [type, setType] = useState<BookingType>("full");
-  const [cabDays, setCabDays] = useState(durationDays);
+  // Cab is booked for the package duration. To let customers pick the days again,
+  // restore: const [cabDays, setCabDays] = useState(durationDays);
+  const cabDays = durationDays;
 
-  const cabPrice = CAB_RATE_PER_DAY * cabDays;
-  const displayPrice = type === "full" ? price : cabPrice;
-  const displayOriginal = type === "full" ? originalPrice : CAB_RATE_PER_DAY * cabDays * 1.2;
+  // Cab Only is offered only when the admin has set a cab price
+  const hasCab = cabPrice > 0;
+  const cabFare = cabDiscountPrice > 0 && cabDiscountPrice < cabPrice ? cabDiscountPrice : cabPrice;
+  const displayPrice = type === "full" ? price : cabFare;
+  const displayOriginal = type === "full" ? originalPrice : cabPrice;
 
   function buildMessage() {
     if (type === "cab") {
-      return `Hello, I need *Cab Only* for my ${destination} trip.\n\n📍 Trip: *${title}*\n📅 Cab required for: *${cabDays} day${cabDays > 1 ? "s" : ""}*\n💰 Estimated fare: ₹${cabPrice.toLocaleString("en-IN")}\n\nI do NOT need hotel or meals — just cab service.\n\nPlease confirm availability and share the exact fare.`;
+      return `Hello, I need *Cab Only* for my ${destination} trip.\n\n📍 Trip: *${title}*\n📅 Cab required for: *${cabDays} day${cabDays > 1 ? "s" : ""}*\n💰 Cab fare: ₹${cabFare.toLocaleString("en-IN")}\n\nI do NOT need hotel or meals — just cab service.\n\nPlease confirm availability and share the exact fare.`;
     }
     return `Hello, I want to book the *${title}* — Full Package (${durationNights}N/${durationDays}D) to ${destination}.\n${fullPackageIncludes.length ? `\nIncludes: ${fullPackageIncludes.join(", ")}.` : ""}\nStarting price: ₹${price.toLocaleString("en-IN")}/person.\n\nPlease confirm availability.`;
   }
@@ -80,7 +87,7 @@ export function BookingCard({
         )}
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        {type === "full" ? "per person · starting price" : `estimated · ₹${CAB_RATE_PER_DAY.toLocaleString("en-IN")}/day`}
+        {type === "full" ? "per person · starting price" : "cab only · for the whole trip"}
       </p>
 
       <div className="my-4 border-t border-border/60" />
@@ -117,83 +124,89 @@ export function BookingCard({
       <div className="my-4 border-t border-border/60" />
 
       {/* Option selector */}
-      <p className="mb-3 text-sm font-semibold">What do you need?</p>
-      <div className="grid grid-cols-2 gap-3">
-        {OPTIONS.map((opt) => {
-          const Icon = opt.icon;
-          const active = type === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setType(opt.value)}
-              className={`flex flex-col items-center gap-2 rounded-xl border-2 p-3 text-center transition-all ${
-                active
-                  ? "border-primary bg-primary/8 text-foreground"
-                  : "border-border bg-transparent text-muted-foreground hover:border-primary/40"
-              }`}
-            >
-              <span
-                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-                  active ? "bg-primary text-primary-foreground" : "bg-muted"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-              </span>
-              <span>
-                <span className="block text-xs font-semibold leading-tight">{opt.label}</span>
-                <span className="block text-[10px] opacity-70">{opt.sublabel}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Cab days selector */}
-      {type === "cab" && (
-        <div className="mt-4 rounded-xl bg-muted/50 p-4">
-          <p className="mb-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            How many days do you need the cab?
-          </p>
-          <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => setCabDays((d) => Math.max(1, d - 1))}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-background transition-colors hover:bg-muted"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
-            <div className="text-center">
-              <span className="block text-2xl font-bold">{cabDays}</span>
-              <span className="text-xs text-muted-foreground">{cabDays === 1 ? "day" : "days"}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCabDays((d) => Math.min(30, d + 1))}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-background transition-colors hover:bg-muted"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
+      {hasCab && (
+        <>
+          <p className="mb-3 text-sm font-semibold">What do you need?</p>
+          <div className="grid grid-cols-2 gap-3">
+            {OPTIONS.map((opt) => {
+              const Icon = opt.icon;
+              const active = type === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setType(opt.value)}
+                  className={`flex flex-col items-center gap-2 rounded-xl border-2 p-3 text-center transition-all ${
+                    active
+                      ? "border-primary bg-primary/8 text-foreground"
+                      : "border-border bg-transparent text-muted-foreground hover:border-primary/40"
+                  }`}
+                >
+                  <span
+                    className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                      active ? "bg-primary text-primary-foreground" : "bg-muted"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span>
+                    <span className="block text-xs font-semibold leading-tight">{opt.label}</span>
+                    <span className="block text-[10px] opacity-70">{opt.sublabel}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          {/* Day presets */}
-          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-            {[1, 2, 3, 4, 5, 7].map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setCabDays(d)}
-                className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
-                  cabDays === d
-                    ? "bg-primary text-primary-foreground"
-                    : "border border-border hover:border-primary/50"
-                }`}
-              >
-                {d}D
-              </button>
-            ))}
-          </div>
-        </div>
+        </>
       )}
+
+      {/* Cab days selector, hidden for now */}
+      {
+      // {type === "cab" && (
+      //   <div className="mt-4 rounded-xl bg-muted/50 p-4">
+      //     <p className="mb-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+      //       How many days do you need the cab?
+      //     </p>
+      //     <div className="flex items-center justify-between gap-3">
+      //       <button
+      //         type="button"
+      //         onClick={() => setCabDays((d) => Math.max(1, d - 1))}
+      //         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-background transition-colors hover:bg-muted"
+      //       >
+      //         <Minus className="h-3.5 w-3.5" />
+      //       </button>
+      //       <div className="text-center">
+      //         <span className="block text-2xl font-bold">{cabDays}</span>
+      //         <span className="text-xs text-muted-foreground">{cabDays === 1 ? "day" : "days"}</span>
+      //       </div>
+      //       <button
+      //         type="button"
+      //         onClick={() => setCabDays((d) => Math.min(30, d + 1))}
+      //         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-background transition-colors hover:bg-muted"
+      //       >
+      //         <Plus className="h-3.5 w-3.5" />
+      //       </button>
+      //     </div>
+      //     {/* Day presets */}
+      //     <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+      //       {[1, 2, 3, 4, 5, 7].map((d) => (
+      //         <button
+      //           key={d}
+      //           type="button"
+      //           onClick={() => setCabDays(d)}
+      //           className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+      //             cabDays === d
+      //               ? "bg-primary text-primary-foreground"
+      //               : "border border-border hover:border-primary/50"
+      //           }`}
+      //         >
+      //           {d}D
+      //         </button>
+      //       ))}
+      //     </div>
+      //   </div>
+      // )}
+      }
 
       {/* Inclusions list */}
       {includes.length > 0 && (
