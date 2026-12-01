@@ -2,7 +2,8 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { connectDB } from "@/lib/server/db";
 import { Package, PACKAGE_CATEGORIES } from "@/lib/server/models/Package";
-import { requireAdmin, paginated, created, fail, parsePagination, buildSearch } from "@/lib/server/api-helpers";
+import { requireAdmin, paginated, created, fail, parsePagination, buildSearch, ApiError } from "@/lib/server/api-helpers";
+import { MAX_PACKAGE_GALLERY_IMAGES } from "@/lib/config";
 import { makeUniqueSlug } from "@/lib/server/slug";
 import { assertValidImage, fileToBuffer, uploadPackageImage } from "@/lib/server/cloudinary";
 import { revalidatePublicSite } from "@/lib/server/revalidation";
@@ -90,7 +91,10 @@ export async function POST(request: NextRequest) {
         : 0;
 
     const coverFile = formData.get("cover") as File | null;
-    const galleryFiles = formData.getAll("gallery") as File[];
+    const galleryFiles = (formData.getAll("gallery") as File[]).filter((f) => f.size > 0);
+    if (galleryFiles.length > MAX_PACKAGE_GALLERY_IMAGES) {
+      throw ApiError.badRequest(`A package can have at most ${MAX_PACKAGE_GALLERY_IMAGES} gallery images`);
+    }
 
     let coverImage = { url: "", publicId: "" };
     if (coverFile && coverFile.size > 0) {
@@ -100,7 +104,6 @@ export async function POST(request: NextRequest) {
 
     const galleryImages = [];
     for (const file of galleryFiles) {
-      if (file.size === 0) continue;
       assertValidImage(file);
       galleryImages.push(await uploadPackageImage(await fileToBuffer(file)));
     }

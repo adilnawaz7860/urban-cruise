@@ -1,3 +1,5 @@
+export const MAX_PACKAGE_GALLERY_IMAGES = 2;
+
 export const siteConfig = {
   name: "Urban Cruise",
   shortName: "Urban Cruise",

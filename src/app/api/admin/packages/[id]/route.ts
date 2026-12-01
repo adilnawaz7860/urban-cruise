@@ -6,6 +6,7 @@ import { requireAdmin, ok, fail, ApiError } from "@/lib/server/api-helpers";
 import { makeUniqueSlug } from "@/lib/server/slug";
 import { assertValidImage, deleteResource, fileToBuffer, uploadPackageImage } from "@/lib/server/cloudinary";
 import { revalidatePublicSite } from "@/lib/server/revalidation";
+import { MAX_PACKAGE_GALLERY_IMAGES } from "@/lib/config";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -58,6 +59,7 @@ const updatePackageSchema = z.object({
   status: z.enum(["draft", "published"]).optional(),
   seoTitle: z.string().max(160).optional(),
   seoDescription: z.string().max(320).optional(),
+  removedGalleryUrls: z.array(z.string()).default([]),
 });
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -72,7 +74,18 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const formData = await request.formData();
     const raw = formData.get("data");
     if (!raw || typeof raw !== "string") throw new Error("Missing 'data' field");
-    const data = updatePackageSchema.parse(JSON.parse(raw));
+    const { removedGalleryUrls, ...data } = updatePackageSchema.parse(JSON.parse(raw));
+
+    // Check the gallery limit before anything is uploaded or deleted
+    const galleryFiles = (formData.getAll("gallery") as File[]).filter((f) => f.size > 0);
+    galleryFiles.forEach(assertValidImage);
+    const removedImages = pkg.galleryImages.filter((img) => removedGalleryUrls.includes(img.url));
+    const keptCount = pkg.galleryImages.length - removedImages.length;
+    if (galleryFiles.length > 0 && keptCount + galleryFiles.length > MAX_PACKAGE_GALLERY_IMAGES) {
+      throw ApiError.badRequest(`A package can have at most ${MAX_PACKAGE_GALLERY_IMAGES} gallery images`);
+    }
+    // Public ids are read now because the entries are dropped from the document below
+    const removedIds = removedImages.map((img) => img.publicId).filter(Boolean);
 
     if (data.title && data.title !== pkg.title) {
       pkg.slug = await makeUniqueSlug(Package, data.title, id);
@@ -85,10 +98,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       pkg.coverImage = await uploadPackageImage(await fileToBuffer(coverFile));
     }
 
-    const galleryFiles = formData.getAll("gallery") as File[];
+    if (removedImages.length > 0) {
+      pkg.set("galleryImages", pkg.galleryImages.filter((img) => !removedGalleryUrls.includes(img.url)));
+    }
     for (const file of galleryFiles) {
-      if (file.size === 0) continue;
-      assertValidImage(file);
       pkg.galleryImages.push(await uploadPackageImage(await fileToBuffer(file)));
     }
 
@@ -103,6 +116,15 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     await pkg.save();
+
+    // Duplicated packages share image files, so only delete ones no package still uses
+    for (const publicId of removedIds) {
+      const inUse = await Package.exists({
+        $or: [{ "galleryImages.publicId": publicId }, { "coverImage.publicId": publicId }],
+      });
+      if (!inUse) await deleteResource(publicId);
+    }
+
     revalidatePublicSite();
     return ok(pkg, "Package updated");
   } catch (err) {

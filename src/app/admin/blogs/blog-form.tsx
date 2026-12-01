@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { adminPost, adminPut } from "@/lib/admin/api-client";
+import { ImageUpload } from "@/components/admin/image-upload";
 
 const CATEGORIES = [
   "Travel Guide",
@@ -134,12 +135,16 @@ export function BlogForm({ initial }: { initial?: BlogFormValues }) {
           <textarea className="admin-input" rows={10} required value={values.content} onChange={(e) => update("content", e.target.value)} />
         </div>
         <div className="mt-4">
-          <label className="mb-1 block text-sm font-medium">Featured Image</label>
-          {values.featuredImage?.url && !image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={values.featuredImage.url} alt="Current" className="mb-2 h-24 w-auto rounded-lg object-cover" />
-          )}
-          <input type="file" accept="image/*" onChange={(e) => setImage(e.target.files?.[0] || null)} />
+          <p className="mb-2 text-sm font-medium">Featured Image</p>
+          <div className="max-w-sm">
+            <ImageUpload
+              label="Featured image"
+              file={image}
+              url={values.featuredImage?.url}
+              onSelect={setImage}
+              onRemove={image ? () => setImage(null) : undefined}
+            />
+          </div>
         </div>
       </div>
 

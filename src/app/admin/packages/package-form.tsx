@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { adminPost, adminPut } from "@/lib/admin/api-client";
+import { ImageUpload } from "@/components/admin/image-upload";
+import { ListInput } from "@/components/admin/list-input";
+import { MAX_PACKAGE_GALLERY_IMAGES } from "@/lib/config";
 
 const CATEGORIES = ["family", "honeymoon", "group", "adventure", "domestic", "pilgrimage", "weekend"] as const;
 
@@ -42,6 +45,7 @@ export interface PackageFormValues {
   featured: boolean;
   bestSeller: boolean;
   coverImage?: { url: string };
+  galleryImages?: { url: string }[];
 }
 
 const EMPTY: PackageFormValues = {
@@ -80,14 +84,15 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
         activities: (d.activities || []).map((a, i) => (i ? ` ${a}` : a)),
       })),
       faqs: initial.faqs || [],
+      fullPackageIncludes: initial.fullPackageIncludes || [],
+      cabIncludes: initial.cabIncludes || [],
     };
   });
   const [inclusionsText, setInclusionsText] = useState((initial?.inclusions || []).join("\n"));
   const [exclusionsText, setExclusionsText] = useState((initial?.exclusions || []).join("\n"));
-  const [fullIncludesText, setFullIncludesText] = useState((initial?.fullPackageIncludes || []).join("\n"));
-  const [cabIncludesText, setCabIncludesText] = useState((initial?.cabIncludes || []).join("\n"));
   const [cover, setCover] = useState<File | null>(null);
   const [gallery, setGallery] = useState<File[]>([]);
+  const [removedGalleryUrls, setRemovedGalleryUrls] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -101,6 +106,9 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
       categories: v.categories.includes(cat) ? v.categories.filter((c) => c !== cat) : [...v.categories, cat],
     }));
   }
+
+  const savedGallery = (values.galleryImages || []).filter((img) => !removedGalleryUrls.includes(img.url));
+  const emptySlots = Math.max(0, MAX_PACKAGE_GALLERY_IMAGES - savedGallery.length - gallery.length);
 
   function addItineraryDay() {
     setValues((v) => ({
@@ -153,8 +161,9 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
       })),
       inclusions: inclusionsText.split("\n").map((s) => s.trim()).filter(Boolean),
       exclusions: exclusionsText.split("\n").map((s) => s.trim()).filter(Boolean),
-      fullPackageIncludes: fullIncludesText.split("\n").map((s) => s.trim()).filter(Boolean),
-      cabIncludes: cabIncludesText.split("\n").map((s) => s.trim()).filter(Boolean),
+      fullPackageIncludes: values.fullPackageIncludes.map((s) => s.trim()).filter(Boolean),
+      cabIncludes: values.cabIncludes.map((s) => s.trim()).filter(Boolean),
+      removedGalleryUrls,
     };
 
     const formData = new FormData();
@@ -265,17 +274,51 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
 
       <div className="rounded-2xl border border-border/60 bg-background p-6">
         <h2 className="font-semibold">Images</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Cover Image">
-            {values.coverImage?.url && !cover && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={values.coverImage.url} alt="Current cover" className="mb-2 h-24 w-auto rounded-lg object-cover" />
-            )}
-            <input type="file" accept="image/*" onChange={(e) => setCover(e.target.files?.[0] || null)} />
-          </Field>
-          <Field label="Gallery Images (adds to existing)">
-            <input type="file" accept="image/*" multiple onChange={(e) => setGallery(Array.from(e.target.files || []))} />
-          </Field>
+        <div className="mt-4 grid gap-6 lg:grid-cols-3">
+          <div>
+            <p className="mb-2 text-sm font-medium">Cover Image</p>
+            <ImageUpload
+              label="Cover image"
+              file={cover}
+              url={values.coverImage?.url}
+              onSelect={setCover}
+              onRemove={cover ? () => setCover(null) : undefined}
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <p className="mb-2 text-sm font-medium">Gallery Images (maximum {MAX_PACKAGE_GALLERY_IMAGES})</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {savedGallery.map((img, i) => (
+                <ImageUpload
+                  key={img.url}
+                  label={`Gallery image ${i + 1}`}
+                  url={img.url}
+                  onSelect={(file) => {
+                    setRemovedGalleryUrls((urls) => [...urls, img.url]);
+                    setGallery((files) => [...files, file]);
+                  }}
+                  onRemove={() => setRemovedGalleryUrls((urls) => [...urls, img.url])}
+                />
+              ))}
+              {gallery.map((file, i) => (
+                <ImageUpload
+                  key={`new-${i}`}
+                  label={`Gallery image ${savedGallery.length + i + 1}`}
+                  file={file}
+                  onSelect={(next) => setGallery((files) => files.map((f, j) => (j === i ? next : f)))}
+                  onRemove={() => setGallery((files) => files.filter((_, j) => j !== i))}
+                />
+              ))}
+              {Array.from({ length: emptySlots }, (_, i) => (
+                <ImageUpload
+                  key={`empty-${i}`}
+                  label={`Gallery image ${savedGallery.length + gallery.length + i + 1}`}
+                  onSelect={(file) => setGallery((files) => [...files, file])}
+                />
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">Image changes apply when you save the package.</p>
+          </div>
         </div>
       </div>
 
@@ -292,17 +335,23 @@ export function PackageForm({ initial }: { initial?: PackageFormValues }) {
       </div>
 
       <div className="rounded-2xl border border-border/60 bg-background p-6">
-        <h2 className="font-semibold">Booking Box Lists (one per line, optional)</h2>
+        <h2 className="font-semibold">Booking Box Lists (optional)</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Shown in the price box on the package page. Leave empty to show no list.
         </p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Full Package">
-            <textarea className="admin-input" rows={5} value={fullIncludesText} onChange={(e) => setFullIncludesText(e.target.value)} />
-          </Field>
-          <Field label="Cab Only">
-            <textarea className="admin-input" rows={5} value={cabIncludesText} onChange={(e) => setCabIncludesText(e.target.value)} />
-          </Field>
+        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+          <ListInput
+            label="Full Package"
+            placeholder="e.g. Hotel stay"
+            items={values.fullPackageIncludes}
+            onChange={(items) => update("fullPackageIncludes", items)}
+          />
+          <ListInput
+            label="Cab Only"
+            placeholder="e.g. Pickup & drop"
+            items={values.cabIncludes}
+            onChange={(items) => update("cabIncludes", items)}
+          />
         </div>
       </div>
 
